@@ -116,7 +116,7 @@ private[spark] class JavaSerializerInstance(
       case urlCl: java.net.URLClassLoader => urlCl.getURLs
       case _ => Array.empty
     }
-    val diag = s"$loader with ${urls.mkString(", ")}"
+    val diag = s"$loader with ${urls.mkString(", ")}, parent loader is ${loader.getParent}"
     Try {
       in.readObject()
     }.recoverWith {
