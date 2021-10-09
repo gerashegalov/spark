@@ -386,15 +386,12 @@ private[spark] object ResourceUtils extends Logging {
     val resourcePlugins = Utils.loadExtensions(classOf[ResourceDiscoveryPlugin], pluginClasses,
       sparkConf)
     // apply each plugin until one of them returns the information for this resource
-    var riOption: Optional[ResourceInformation] = Optional.empty()
-    resourcePlugins.foreach { plugin =>
-      val riOption = plugin.discoverResource(resourceRequest, sparkConf)
-      if (riOption.isPresent()) {
-        return riOption.get()
-      }
+    resourcePlugins.toIterator.flatMap { plugin =>
+      Option(plugin.discoverResource(resourceRequest, sparkConf).orElse(null))
+    }.take(1).toList.headOption.getOrElse {
+      throw new SparkException(s"None of the discovery plugins returned ResourceInformation for " +
+        s"${resourceRequest.id.resourceName}")
     }
-    throw new SparkException(s"None of the discovery plugins returned ResourceInformation for " +
-      s"${resourceRequest.id.resourceName}")
   }
 
   def validateTaskCpusLargeEnough(sparkConf: SparkConf, execCores: Int, taskCpus: Int): Boolean = {
